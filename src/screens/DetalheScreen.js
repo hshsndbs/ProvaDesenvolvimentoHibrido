@@ -10,13 +10,25 @@ export default function DetalheScreen({ route }) {
   const [avaliacoes, setAvaliacoes] = useState([]);
 
   useEffect(() => {
-    buscarProduto(produtoId).then(setProduto);
-    listarAvaliacoes(produtoId).then(setAvaliacoes);
+    let ativo = true;
+
+    const atualizar = () =>
+      buscarProduto(produtoId)
+        .then((p) => ativo && setProduto(p))
+        .catch(() => {});
+
+    atualizar();
+    listarAvaliacoes(produtoId)
+      .then((a) => ativo && setAvaliacoes(a))
+      .catch(() => {});
 
     // atualiza o preco enquanto a tela esta aberta
-    setInterval(() => {
-      buscarProduto(produtoId).then(setProduto);
-    }, INTERVALO_ATUALIZACAO);
+    const id = setInterval(atualizar, INTERVALO_ATUALIZACAO);
+
+    return () => {
+      ativo = false;
+      clearInterval(id);
+    };
   }, [produtoId]);
 
   if (!produto) return <ActivityIndicator style={styles.container} />;
